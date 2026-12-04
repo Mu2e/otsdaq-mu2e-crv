@@ -164,7 +164,7 @@ enum Register : uint16_t
 	POOLPARA_Pipeline  = 0x002c,
 	POOLPARA_Sample    = 0x002d,
 	POOLPARA_RESERVED  = 0x002e,  // to 0x3f
-};                                // end ROC_Register enum
+};  // end ROC_Register enum
 
 uint16_t Data[] = {0x400, 0x800, 0xC00};
 

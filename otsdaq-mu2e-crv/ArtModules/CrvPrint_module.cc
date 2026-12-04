@@ -85,9 +85,7 @@ class CrvPrint : public art::EDAnalyzer
 // Constructor implementation
 CrvPrint::CrvPrint(fhicl::ParameterSet const& ps)
     : art::EDAnalyzer(ps), diagLevel_(ps.get<int>("diagLevel", 1))
-{
-	outputPrefix_ = "[CrvPrint] ";
-}
+{ outputPrefix_ = "[CrvPrint] "; }
 
 // Destructor implementation
 CrvPrint::~CrvPrint() {}

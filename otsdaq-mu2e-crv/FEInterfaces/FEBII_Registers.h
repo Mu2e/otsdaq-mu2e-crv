@@ -82,7 +82,7 @@ enum Register : uint16_t
 	CMBENA = 0x9106,
 	MDIO   = 0x9109,  // write MDIOClearErrorCounters to clear error counters in FRAM
 	MDIOBroadcast = 0xB109  // same, all FEBs on the ROC in one write
-};                          // end ROC_Register enum
+};  // end ROC_Register enum
 
 // Value written to FEBII::MDIO to clear the FEB error counters.
 constexpr uint16_t MDIOClearErrorCounters = 3;

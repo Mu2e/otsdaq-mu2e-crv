@@ -810,7 +810,7 @@ void CrvDQM::updateWebDisplay(bool force)
 			autoRangeGraphY(gDigisVsEwt_);
 			double currentEwt = static_cast<double>(dqm_.lastEwt());
 			double xLo        = std::max(
-                0.0, currentEwt - static_cast<double>(mu2e::CRVDigiDQM::kEwtWindow));
+			    0.0, currentEwt - static_cast<double>(mu2e::CRVDigiDQM::kEwtWindow));
 			double xHi = currentEwt;
 			if(xHi <= xLo)
 				xHi = xLo + 1.0;
