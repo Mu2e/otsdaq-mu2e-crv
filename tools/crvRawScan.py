@@ -20,6 +20,7 @@ Examples
   crvRawScan.py --file a.art b.art
   crvRawScan.py 125846 --event 56355077 --show 56355070 56355080
 """
+
 import argparse
 import glob
 import os
