@@ -3206,11 +3206,11 @@ void ROCCosmicRayVetoInterface::RequestTrace(__ARGS__)
 	uint64_t          prevEwt = 0, firstEwt = 0, lastEwt = 0;
 	for(int r = 0; r < rows; ++r)
 	{
-		const uint16_t* p   = &w[bestOffset + 9 * r];
-		uint64_t        ewt = p[2] | (static_cast<uint64_t>(p[3]) << 16) |
-		               (static_cast<uint64_t>(p[4]) << 32);
-		bool typeOk = (p[1] & 0xff) == 0x20;
-		bool seqOk  = !havePrev || ewt == prevEwt + 1;
+		const uint16_t* p      = &w[bestOffset + 9 * r];
+		uint64_t        ewt    = p[2] | (static_cast<uint64_t>(p[3]) << 16) |
+		                         (static_cast<uint64_t>(p[4]) << 32);
+		bool            typeOk = (p[1] & 0xff) == 0x20;
+		bool            seqOk  = !havePrev || ewt == prevEwt + 1;
 		if(!typeOk || !seqOk)
 		{
 			++nProblems;
@@ -4174,9 +4174,9 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 
 	auto t0_configure = std::chrono::steady_clock::now();
 	auto elapsed_ms   = [&t0_configure]() -> long {
-        return std::chrono::duration_cast<std::chrono::milliseconds>(
-                   std::chrono::steady_clock::now() - t0_configure)
-            .count();
+		return std::chrono::duration_cast<std::chrono::milliseconds>(
+		           std::chrono::steady_clock::now() - t0_configure)
+		    .count();
 	};
 
 	auto febs =
@@ -4203,7 +4203,8 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 		ostr << "[" << elapsed_ms() << " ms] Bias overwrite complete." << std::endl;
 	}
 
-	unsigned int activeFebCount = 0;
+	unsigned int          activeFebCount = 0;
+	std::vector<uint16_t> unresponsivePorts;
 	for(const auto& feb : febs)
 	{
 		bool active = feb.second.getNode("Status").getValue<bool>();
@@ -4379,6 +4380,29 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 				ostr << "  SettingsLink: disconnected, no gate settings applied"
 				     << std::endl;
 			}
+
+			// --- CMB readout (FEB uC "CMBENA") ---
+			// The FEB II uC enables the background CMB reads at power-on. Switch
+			// them off here unless the settings row has the optional column
+			// 'EnableCMBReadout' set to on. Without the column (or without a
+			// settings row) the reads are off.
+			{
+				bool cmbReadout = false;
+				try
+				{
+					if(!feb.second.getNode("SettingsLink").isDisconnected())
+						cmbReadout = feb.second.getNode("SettingsLink")
+						                 .getNode("EnableCMBReadout")
+						                 .getValue<bool>();
+				}
+				catch(...)
+				{
+				}  // column not in the table: keep the reads off
+				this->writeRegister(FEBII::CMBENA, cmbReadout ? 1 : 0);
+				ostr << "  [" << elapsed_ms() << " ms] CMB readout "
+				     << (cmbReadout ? "enabled" : "disabled") << " (CMBENA "
+				     << (cmbReadout ? 1 : 0) << ")" << std::endl;
+			}
 		}  // end if(!biasOnly)
 
 		if(!biasOnly && portFilter > 0)
@@ -4394,14 +4418,17 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 			auto t0_wait    = std::chrono::steady_clock::now();
 			bool responsive = waitForFebResponsive();
 			auto wait_ms    = std::chrono::duration_cast<std::chrono::milliseconds>(
-                               std::chrono::steady_clock::now() - t0_wait)
-			                   .count();
+			                      std::chrono::steady_clock::now() - t0_wait)
+			                      .count();
 			if(responsive)
 				ostr << "  [" << elapsed_ms() << " ms] Port " << p << " responsive after "
 				     << wait_ms << " ms." << std::endl;
 			else
+			{
 				ostr << "  [" << elapsed_ms() << " ms] WARNING: port " << p
 				     << " not responsive after " << wait_ms << " ms!" << std::endl;
+				unresponsivePorts.push_back(p);
+			}
 		}
 	}
 
@@ -4451,15 +4478,28 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 			auto t0_wait    = std::chrono::steady_clock::now();
 			bool responsive = waitForFebResponsive();
 			auto wait_ms    = std::chrono::duration_cast<std::chrono::milliseconds>(
-                               std::chrono::steady_clock::now() - t0_wait)
-			                   .count();
+			                      std::chrono::steady_clock::now() - t0_wait)
+			                      .count();
 			if(responsive)
 				ostr << "  [" << elapsed_ms() << " ms] Port " << p << " responsive after "
 				     << wait_ms << " ms." << std::endl;
 			else
+			{
 				ostr << "  [" << elapsed_ms() << " ms] WARNING: port " << p
 				     << " not responsive after " << wait_ms << " ms!" << std::endl;
+				unresponsivePorts.push_back(p);
+			}
 		}
+	}
+
+	if(!unresponsivePorts.empty())
+	{
+		__FE_SS__ << "FEB II configure failed: " << unresponsivePorts.size()
+		          << " FEB port(s) not responsive after PLL reset:";
+		for(const auto& up : unresponsivePorts)
+			ss << " " << up;
+		ss << ". Configure log:" << ostr.str() << __E__;
+		__FE_SS_THROW__;
 	}
 
 	ostr << "[" << elapsed_ms() << " ms] febIIConfigureFromTables complete." << std::endl;
@@ -4473,7 +4513,7 @@ void ROCCosmicRayVetoInterface::FebIIConfigureFromTables(__ARGS__)
 	bool skipBias      = __GET_ARG_IN__("skip bias (Default: false)", bool, false);
 	bool biasOnly      = __GET_ARG_IN__("bias only (Default: false)", bool, false);
 	int  biasOverwrite = __GET_ARG_IN__(
-        "bias overwrite broadcast (Default: -1, disabled; e.g. 0xa7c)", int, -1);
+	    "bias overwrite broadcast (Default: -1, disabled; e.g. 0xa7c)", int, -1);
 	bool skipReadbacks = __GET_ARG_IN__("skip readbacks (Default: true)", bool, true);
 	std::string result;
 	try
