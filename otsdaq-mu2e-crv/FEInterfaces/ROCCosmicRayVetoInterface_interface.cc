@@ -4203,7 +4203,8 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 		ostr << "[" << elapsed_ms() << " ms] Bias overwrite complete." << std::endl;
 	}
 
-	unsigned int activeFebCount = 0;
+	unsigned int          activeFebCount = 0;
+	std::vector<uint16_t> unresponsivePorts;
 	for(const auto& feb : febs)
 	{
 		bool active = feb.second.getNode("Status").getValue<bool>();
@@ -4379,6 +4380,29 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 				ostr << "  SettingsLink: disconnected, no gate settings applied"
 				     << std::endl;
 			}
+
+			// --- CMB readout (FEB uC "CMBENA") ---
+			// The FEB II uC enables the background CMB reads at power-on. Switch
+			// them off here unless the settings row has the optional column
+			// 'EnableCMBReadout' set to on. Without the column (or without a
+			// settings row) the reads are off.
+			{
+				bool cmbReadout = false;
+				try
+				{
+					if(!feb.second.getNode("SettingsLink").isDisconnected())
+						cmbReadout = feb.second.getNode("SettingsLink")
+						                 .getNode("EnableCMBReadout")
+						                 .getValue<bool>();
+				}
+				catch(...)
+				{
+				}  // column not in the table: keep the reads off
+				this->writeRegister(FEBII::CMBENA, cmbReadout ? 1 : 0);
+				ostr << "  [" << elapsed_ms() << " ms] CMB readout "
+				     << (cmbReadout ? "enabled" : "disabled") << " (CMBENA "
+				     << (cmbReadout ? 1 : 0) << ")" << std::endl;
+			}
 		}  // end if(!biasOnly)
 
 		if(!biasOnly && portFilter > 0)
@@ -4400,8 +4424,11 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 				ostr << "  [" << elapsed_ms() << " ms] Port " << p << " responsive after "
 				     << wait_ms << " ms." << std::endl;
 			else
+			{
 				ostr << "  [" << elapsed_ms() << " ms] WARNING: port " << p
 				     << " not responsive after " << wait_ms << " ms!" << std::endl;
+				unresponsivePorts.push_back(p);
+			}
 		}
 	}
 
@@ -4457,9 +4484,22 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 				ostr << "  [" << elapsed_ms() << " ms] Port " << p << " responsive after "
 				     << wait_ms << " ms." << std::endl;
 			else
+			{
 				ostr << "  [" << elapsed_ms() << " ms] WARNING: port " << p
 				     << " not responsive after " << wait_ms << " ms!" << std::endl;
+				unresponsivePorts.push_back(p);
+			}
 		}
+	}
+
+	if(!unresponsivePorts.empty())
+	{
+		__FE_SS__ << "FEB II configure failed: " << unresponsivePorts.size()
+		          << " FEB port(s) not responsive after PLL reset:";
+		for(const auto& up : unresponsivePorts)
+			ss << " " << up;
+		ss << ". Configure log:" << ostr.str() << __E__;
+		__FE_SS_THROW__;
 	}
 
 	ostr << "[" << elapsed_ms() << " ms] febIIConfigureFromTables complete." << std::endl;
