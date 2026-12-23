@@ -438,6 +438,13 @@ body {
 
 .crv-output-time { color: #6b7f93; font-weight: 400; }
 
+.crv-output-timestamp {
+	margin-bottom: 4px;
+	font-size: 11px;
+	color: #5b6b7a;
+	text-align: right;
+}
+
 .crv-running { color: #b45000; }
 
 .crv-empty { color: #6b7f93; font-style: italic; }
