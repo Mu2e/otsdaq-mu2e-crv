@@ -3206,11 +3206,11 @@ void ROCCosmicRayVetoInterface::RequestTrace(__ARGS__)
 	uint64_t          prevEwt = 0, firstEwt = 0, lastEwt = 0;
 	for(int r = 0; r < rows; ++r)
 	{
-		const uint16_t* p   = &w[bestOffset + 9 * r];
-		uint64_t        ewt = p[2] | (static_cast<uint64_t>(p[3]) << 16) |
-		               (static_cast<uint64_t>(p[4]) << 32);
-		bool typeOk = (p[1] & 0xff) == 0x20;
-		bool seqOk  = !havePrev || ewt == prevEwt + 1;
+		const uint16_t* p      = &w[bestOffset + 9 * r];
+		uint64_t        ewt    = p[2] | (static_cast<uint64_t>(p[3]) << 16) |
+		                         (static_cast<uint64_t>(p[4]) << 32);
+		bool            typeOk = (p[1] & 0xff) == 0x20;
+		bool            seqOk  = !havePrev || ewt == prevEwt + 1;
 		if(!typeOk || !seqOk)
 		{
 			++nProblems;
@@ -4174,9 +4174,9 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 
 	auto t0_configure = std::chrono::steady_clock::now();
 	auto elapsed_ms   = [&t0_configure]() -> long {
-        return std::chrono::duration_cast<std::chrono::milliseconds>(
-                   std::chrono::steady_clock::now() - t0_configure)
-            .count();
+		return std::chrono::duration_cast<std::chrono::milliseconds>(
+		           std::chrono::steady_clock::now() - t0_configure)
+		    .count();
 	};
 
 	auto febs =
@@ -4394,8 +4394,8 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 			auto t0_wait    = std::chrono::steady_clock::now();
 			bool responsive = waitForFebResponsive();
 			auto wait_ms    = std::chrono::duration_cast<std::chrono::milliseconds>(
-                               std::chrono::steady_clock::now() - t0_wait)
-			                   .count();
+			                      std::chrono::steady_clock::now() - t0_wait)
+			                      .count();
 			if(responsive)
 				ostr << "  [" << elapsed_ms() << " ms] Port " << p << " responsive after "
 				     << wait_ms << " ms." << std::endl;
@@ -4451,8 +4451,8 @@ std::string ROCCosmicRayVetoInterface::febIIConfigureFromTables(
 			auto t0_wait    = std::chrono::steady_clock::now();
 			bool responsive = waitForFebResponsive();
 			auto wait_ms    = std::chrono::duration_cast<std::chrono::milliseconds>(
-                               std::chrono::steady_clock::now() - t0_wait)
-			                   .count();
+			                      std::chrono::steady_clock::now() - t0_wait)
+			                      .count();
 			if(responsive)
 				ostr << "  [" << elapsed_ms() << " ms] Port " << p << " responsive after "
 				     << wait_ms << " ms." << std::endl;
@@ -4473,7 +4473,7 @@ void ROCCosmicRayVetoInterface::FebIIConfigureFromTables(__ARGS__)
 	bool skipBias      = __GET_ARG_IN__("skip bias (Default: false)", bool, false);
 	bool biasOnly      = __GET_ARG_IN__("bias only (Default: false)", bool, false);
 	int  biasOverwrite = __GET_ARG_IN__(
-        "bias overwrite broadcast (Default: -1, disabled; e.g. 0xa7c)", int, -1);
+	    "bias overwrite broadcast (Default: -1, disabled; e.g. 0xa7c)", int, -1);
 	bool skipReadbacks = __GET_ARG_IN__("skip readbacks (Default: true)", bool, true);
 	std::string result;
 	try
