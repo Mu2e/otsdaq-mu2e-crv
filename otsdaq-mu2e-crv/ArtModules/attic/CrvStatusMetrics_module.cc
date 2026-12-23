@@ -120,9 +120,7 @@ CrvStatusMetrics::CrvStatusMetrics(fhicl::ParameterSet const& ps)
     , address_(ps.get<std::string>("address", "localhost"))
     , sendIntervalSec_(ps.get<float>("sendIntervalSec", 0.5f))
     , dqm_(makeHistsConfig(ps))
-{
-	outputPrefix_ = "[CrvStatusMetrics] ";
-}
+{ outputPrefix_ = "[CrvStatusMetrics] "; }
 
 void CrvStatusMetrics::beginJob()
 {
@@ -442,9 +440,7 @@ void CrvStatusMetrics::Send()
 }
 
 void CrvStatusMetrics::beginSubRun(art::SubRun const& sr)
-{
-	dqm_.BeginSubRun(static_cast<int>(sr.run()), static_cast<int>(sr.subRun()));
-}
+{ dqm_.BeginSubRun(static_cast<int>(sr.run()), static_cast<int>(sr.subRun())); }
 
 void CrvStatusMetrics::endSubRun(art::SubRun const& sr) { dqm_.EndSubRun(); }
 

@@ -54,7 +54,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "tracemf.h"
+#include "TRACE/tracemf.h"
 #define TRACE_NAME "CrvVstDemoViewer"
 
 namespace demo
